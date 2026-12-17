@@ -31,7 +31,7 @@ platform :ios do
     UI.user_error!("SIMULATOR_OS contains unsupported characters") unless os_version.match?(/\A\d+(?:\.\d+){0,2}\z/)
 
     scan(
-      project: "PipelineStarter.xcodeproj",
+      project: repo_path("PipelineStarter.xcodeproj"),
       scheme: "PipelineStarter",
       configuration: "Debug",
       device: "#{device} (#{os_version})",
@@ -39,10 +39,10 @@ platform :ios do
       clean: false,
       code_coverage: true,
       result_bundle: true,
-      result_bundle_path: "build/test-results/PipelineStarter.xcresult",
-      output_directory: "build/test-results",
-      buildlog_path: "build/logs",
-      derived_data_path: "DerivedData",
+      result_bundle_path: repo_path("build", "test-results", "PipelineStarter.xcresult"),
+      output_directory: repo_path("build", "test-results"),
+      buildlog_path: repo_path("build", "logs"),
+      derived_data_path: repo_path("DerivedData"),
       number_of_retries: 1,
       xcargs: "CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO"
     )
@@ -151,17 +151,30 @@ def asc_api_key
   )
 end
 
+# Fastlane runs the lane with the working directory set to fastlane/.
+# `sh` stays there. scan and gym chdir to the parent themselves.
+# Absolute paths keep test, beta, and certs pointed at the repository.
+def repo_root
+  File.expand_path("..", __dir__)
+end
+
+def repo_path(*parts)
+  File.join(repo_root, *parts)
+end
+
 def write_identity_xcconfig(include_team:)
   lines = ["APP_BUNDLE_IDENTIFIER = #{bundle_id}"]
   lines << "DEVELOPMENT_TEAM = #{team_id}" if include_team
-  path = File.expand_path("../Config/Signing.xcconfig", __dir__)
+  path = repo_path("Config", "Signing.xcconfig")
   File.write(path, "#{lines.join("\n")}\n", perm: 0o600)
-  UI.message("Wrote Config/Signing.xcconfig for #{bundle_id}")
+  UI.message("Wrote #{path}")
 end
 
 def regenerate_project
   UI.user_error!("xcodegen is not on PATH. Run scripts/install-xcodegen.sh") unless system("command", "-v", "xcodegen", out: File::NULL, err: File::NULL)
-  sh("xcodegen", "generate", "--spec", "project.yml", "--project", ".")
+  root = repo_root
+  spec = repo_path("project.yml")
+  sh("xcodegen", "generate", "--spec", spec, "--project", root, chdir: root)
 end
 
 def sync_signing(readonly:, api_key:)
@@ -232,12 +245,12 @@ def build_release
   ].join(" ")
 
   build_app(
-    project: "PipelineStarter.xcodeproj",
+    project: repo_path("PipelineStarter.xcodeproj"),
     scheme: "PipelineStarter",
     configuration: "Release",
     clean: true,
-    derived_data_path: "DerivedData",
-    output_directory: "build",
+    derived_data_path: repo_path("DerivedData"),
+    output_directory: repo_path("build"),
     output_name: "PipelineStarter.ipa",
     export_method: "app-store-connect",
     export_team_id: team_id,
