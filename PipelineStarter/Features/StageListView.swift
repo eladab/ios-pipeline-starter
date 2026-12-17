@@ -9,13 +9,15 @@ struct StageListView: View {
             Section {
                 ProgressHeader(checklist: model.checklist)
             }
-            Section("Stages") {
+            Section {
                 ForEach(model.checklist.stages) { stage in
                     NavigationLink(value: stage.id) {
                         StageRow(stage: stage, checklist: model.checklist)
                     }
                     .accessibilityIdentifier("stage-\(stage.id)")
                 }
+            } header: {
+                Text("Stages")
             } footer: {
                 Text("Version \(AppIdentity.marketingVersion) (\(AppIdentity.buildNumber))")
                     .accessibilityIdentifier("version-footer")
