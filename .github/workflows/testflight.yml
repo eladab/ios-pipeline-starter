@@ -55,7 +55,9 @@ jobs:
     timeout-minutes: 60
     env:
       LANE: ${{ github.event_name == 'push' && 'beta' || inputs.lane }}
-      MARKETING_VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.marketing_version }}
+      # Tag pushes leave this empty. The Fastfile reads GITHUB_REF_NAME (v0.1.0)
+      # and strips the leading v. A raw ref here fails the version check.
+      MARKETING_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.marketing_version || '' }}
       BUILD_NUMBER: ${{ github.run_number }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

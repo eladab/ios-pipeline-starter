@@ -58,12 +58,13 @@ platform :ios do
       UI.message("Fetching the App Store certificate in read-only mode")
       sync_signing(readonly: true, api_key: api_key)
       build_release
+      # No changelog: with one set, pilot waits for the build to appear
+      # and skip_waiting_for_build_processing no longer returns after the upload.
       upload_to_testflight(
         api_key: api_key,
         skip_waiting_for_build_processing: true,
         skip_submission: true,
-        distribute_external: false,
-        changelog: "Build #{build_number} (#{marketing_version})"
+        distribute_external: false
       )
     end
     UI.success("Uploaded #{bundle_id} #{marketing_version} (#{build_number}) to TestFlight")
@@ -115,7 +116,8 @@ def match_git_url
 end
 
 def marketing_version
-  explicit = ENV["MARKETING_VERSION"].to_s.strip
+  # Accept "v0.1.0" from a tag or a workflow input; App Store Connect wants "0.1.0".
+  explicit = ENV["MARKETING_VERSION"].to_s.strip.delete_prefix("v")
   value = explicit
   if value.empty?
     ref = ENV["GITHUB_REF_NAME"].to_s.strip
@@ -187,7 +189,9 @@ def sync_signing(readonly:, api_key:)
     git_url: match_git_url,
     api_key: api_key,
     generate_apple_certs: !readonly,
-    force: false
+    force: false,
+    # The certs lane committed the distribution cert on this branch.
+    git_branch: "master"
   }
   keychain_name = ENV["MATCH_KEYCHAIN_NAME"].to_s.strip
   unless keychain_name.empty?
@@ -240,7 +244,7 @@ def build_release
     "MARKETING_VERSION=#{marketing_version}",
     "CURRENT_PROJECT_VERSION=#{build_number}",
     "CODE_SIGN_STYLE=Manual",
-    "CODE_SIGN_IDENTITY=Apple Distribution",
+    "CODE_SIGN_IDENTITY='Apple Distribution'",
     "PROVISIONING_PROFILE_SPECIFIER='#{profile}'"
   ].join(" ")
 
