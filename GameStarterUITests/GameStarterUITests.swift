@@ -63,11 +63,18 @@ final class GameStarterUITests: XCTestCase {
         XCTAssertTrue(bundleID.waitForExistence(timeout: 5))
         XCTAssertTrue(bundleID.label.contains("."))
 
-        element("about-done").tap()
-        XCTAssertTrue(element("start-button").waitForExistence(timeout: 5))
+        let done = app.buttons.matching(identifier: "about-done")
+        XCTAssertTrue(done.firstMatch.waitForExistence(timeout: 5))
+        let hittableDone = done.allElementsBoundByIndex.first(where: \.isHittable) ?? done.firstMatch
+        hittableDone.tap()
+
+        let dismissed = NSPredicate(format: "exists == false")
+        expectation(for: dismissed, evaluatedWith: version)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(element("start-button").exists)
     }
 
     private func element(_ identifier: String) -> XCUIElement {
-        app.descendants(matching: .any)[identifier]
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 }
