@@ -1,6 +1,6 @@
 # ios-pipeline-starter
 
-A small SwiftUI app and a GitHub Actions pipeline you can copy for the next iOS app. The app targets iOS 17 and later. The project file is generated with XcodeGen, so pull requests do not carry an `xcodeproj` diff. The bundle id and the Apple team id come from xcconfig and from GitHub configuration, not from Swift source.
+A GitHub template for a new iOS game. The sample is **Orbit**, a small full-screen SpriteKit game for iOS 17 and later: drag around a ring to catch sparks, tap to flip direction, and dodge cinders. The rules live in a Swift package with no UI, so they can be unit tested and replaced. XcodeGen generates the project, so pull requests do not carry an `xcodeproj` diff. The bundle id and the Apple team id come from xcconfig and from GitHub configuration, not from Swift source.
 
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
@@ -8,6 +8,24 @@ A small SwiftUI app and a GitHub Actions pipeline you can copy for the next iOS 
 | [TestFlight](.github/workflows/testflight.yml) | Tags `v*` and manual dispatch from `main` | Signs with match, archives, and uploads to TestFlight. The `certs` lane creates the certificate and profile. |
 
 Both workflows use GitHub-hosted `macos-26` runners (free for public repositories) and Xcode **26.6**. Ruby is pinned in [`.ruby-version`](.ruby-version) (`3.4.13`). XcodeGen is pinned at `2.49.1`.
+
+## Create a new game from this template
+
+1. On GitHub, choose **Use this template** and create a new repository.
+2. Update the app name and the bundle id.
+   - Home screen name: `INFOPLIST_KEY_CFBundleDisplayName` in [`project.yml`](project.yml).
+   - Bundle id: [`Config/Shared.xcconfig`](Config/Shared.xcconfig), the `BUNDLE_ID` defaults in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/testflight.yml`](.github/workflows/testflight.yml), [`fastlane/Appfile`](fastlane/Appfile), [`fastlane/Matchfile`](fastlane/Matchfile), and [`scripts/set-secrets.sh`](scripts/set-secrets.sh).
+3. Create the App Store Connect app record for that bundle id (step 2 below).
+4. Run [`scripts/set-secrets.sh`](scripts/set-secrets.sh).
+5. Run the `certs` lane once.
+6. Push a `v0.1.0` tag.
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The sections below are the same steps with the Apple and GitHub details filled in. Orientation is the two `INFOPLIST_KEY_UISupportedInterfaceOrientations` lines in `project.yml`.
 
 ## One-time setup
 
@@ -29,8 +47,8 @@ You do not need a Mac for the GitHub-hosted builds. You do need one if you prefe
 2. In [App Store Connect](https://appstoreconnect.apple.com/apps), create a New App.
    - Platform: iOS.
    - Bundle ID: the identifier from the previous step.
-   - Name: Pipeline Starter, or whatever you will ship.
-   - SKU: any unique string, such as `pipeline-starter`.
+   - Name: Orbit, or whatever you will ship.
+   - SKU: any unique string, such as `orbit`.
 
 The upload fails if this App Store Connect record does not exist. The `certs` lane can create the Developer portal App ID, but it does not create the App Store Connect app record.
 
@@ -40,7 +58,7 @@ Use a **Team** key. An individual key cannot call the provisioning API.
 
 1. App Store Connect → **Users and Access** → **Integrations** → **App Store Connect API** → **Team Keys**.
 2. The Account Holder must request API access once, if that button is still showing.
-3. Generate a key named `pipeline-starter`.
+3. Generate a key named `game-starter`.
 4. Role: **Admin**.
 
    App Manager can upload a build to TestFlight, which is why that role is often recommended. It cannot create the distribution certificate or the App Store profile. This template's `certs` lane does both, so the key needs **Admin** (access to Certificates, Identifiers & Profiles). You can switch to a separate App Manager key later for uploads only.
@@ -164,10 +182,10 @@ bundle install
 bash scripts/install-xcodegen.sh
 export PATH="$HOME/.local/bin:$PATH"
 xcodegen generate
-open PipelineStarter.xcodeproj
+open GameStarter.xcodeproj
 ```
 
-Debug builds are ad-hoc signed so the simulator runs without a team. The app is a four-stage checklist (Build, Test, Sign, Ship) plus an About sheet that shows the bundle id baked into that build.
+Debug builds are ad-hoc signed so the simulator runs without a team. Orbit is the sample: a SwiftUI HUD over a full-screen `SpriteView`, plus an About sheet that shows the version, build number, and bundle id baked into that build.
 
 Override the simulator when it differs from the CI pin:
 
@@ -175,16 +193,22 @@ Override the simulator when it differs from the CI pin:
 SIMULATOR_DEVICE="iPhone 17" SIMULATOR_OS="26.5" bundle exec fastlane test
 ```
 
-`scripts/check.sh` runs the checks that do not need a Mac: actionlint, shellcheck, Ruby syntax, `project.yml`, and `swift test` for `PipelineCore` when a Swift toolchain is installed.
+`scripts/check.sh` runs the checks that do not need a Mac: actionlint, shellcheck, Ruby syntax, `project.yml`, and `swift test` for `GameCore` when a Swift toolchain is installed.
 
-## Copying this template
+## Replacing the sample game
 
-1. Create a new repository from this one.
-2. Replace `com.eladab.pipelinestarter` in `Config/Shared.xcconfig`, the workflow defaults, `fastlane/Appfile`, `fastlane/Matchfile`, and `scripts/set-secrets.sh`.
-3. Replace `https://github.com/eladab/ios-certificates` with your private certificates repo.
-4. Repeat the setup checklist. Use a new bundle id, a new App Store Connect record, and (usually) the same encrypted certificates repo only if the team is the same and you want to share the distribution certificate.
+Orbit is intentionally small. The usual split:
 
-Renaming the Xcode target means editing `project.yml` and the Fastfile scheme name together.
+| Piece | Replace it when you want to |
+| --- | --- |
+| [`Packages/GameCore`](Packages/GameCore) | Change rules, scoring, or the ready / playing / paused / game-over flow. `swift test --package-path Packages/GameCore` covers this without a simulator. |
+| [`GameStarter/Scene/GameScene.swift`](GameStarter/Scene/GameScene.swift) | Change drawing, particles, and touch handling. The scene calls `tick(deltaTime:)` and renders the snapshot. |
+| [`GameStarter/Features/HUDOverlay.swift`](GameStarter/Features/HUDOverlay.swift) | Change start, pause, score, and restart. |
+| [`GameStarter/AppIdentity.swift`](GameStarter/AppIdentity.swift) | Leave this. The About sheet reads the signed build's version, build number, and bundle id. |
+
+`GameCore` does not import SwiftUI, SpriteKit, or UIKit. Haptics are optional and default on; the About sheet can turn them off. The status bar is hidden. To lock orientation, edit the two interface-orientation lines in `project.yml` and regenerate.
+
+Renaming the Xcode target means editing `project.yml` (the `name`, target names, and scheme), the source folder names, `fastlane/Fastfile` (the scheme and the `GameStarter.xcodeproj` paths), `scripts/validate_project_yml.rb`, and the privacy-manifest path in `scripts/check.sh`.
 
 ## Security
 
@@ -200,9 +224,9 @@ Renaming the Xcode target means editing `project.yml` and the Fastfile scheme na
 
 ```text
 Config/                         xcconfig; bundle id and team id
-Packages/PipelineCore/          checklist model and unit tests
-PipelineStarter/                SwiftUI app
-PipelineStarterUITests/         one UI test
+Packages/GameCore/              phase, score, and the deterministic loop
+GameStarter/                    SpriteKit scene and SwiftUI HUD
+GameStarterUITests/             launch, play, pause, restart, and About
 fastlane/                       lanes test, beta, and certs
 .github/workflows/ci.yml
 .github/workflows/testflight.yml

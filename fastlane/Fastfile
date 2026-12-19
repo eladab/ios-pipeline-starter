@@ -31,15 +31,15 @@ platform :ios do
     UI.user_error!("SIMULATOR_OS contains unsupported characters") unless os_version.match?(/\A\d+(?:\.\d+){0,2}\z/)
 
     scan(
-      project: repo_path("PipelineStarter.xcodeproj"),
-      scheme: "PipelineStarter",
+      project: repo_path("GameStarter.xcodeproj"),
+      scheme: "GameStarter",
       configuration: "Debug",
       device: "#{device} (#{os_version})",
       ensure_devices_found: true,
       clean: false,
       code_coverage: true,
       result_bundle: true,
-      result_bundle_path: repo_path("build", "test-results", "PipelineStarter.xcresult"),
+      result_bundle_path: repo_path("build", "test-results", "GameStarter.xcresult"),
       output_directory: repo_path("build", "test-results"),
       buildlog_path: repo_path("build", "logs"),
       derived_data_path: repo_path("DerivedData"),
@@ -249,13 +249,13 @@ def build_release
   ].join(" ")
 
   build_app(
-    project: repo_path("PipelineStarter.xcodeproj"),
-    scheme: "PipelineStarter",
+    project: repo_path("GameStarter.xcodeproj"),
+    scheme: "GameStarter",
     configuration: "Release",
     clean: true,
     derived_data_path: repo_path("DerivedData"),
     output_directory: repo_path("build"),
-    output_name: "PipelineStarter.ipa",
+    output_name: "GameStarter.ipa",
     export_method: "app-store-connect",
     export_team_id: team_id,
     export_options: {

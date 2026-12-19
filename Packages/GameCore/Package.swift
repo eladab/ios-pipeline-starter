@@ -2,19 +2,19 @@
 import PackageDescription
 
 let package = Package(
-    name: "PipelineCore",
+    name: "GameCore",
     platforms: [
         .iOS(.v17),
         .macOS(.v13)
     ],
     products: [
-        .library(name: "PipelineCore", targets: ["PipelineCore"])
+        .library(name: "GameCore", targets: ["GameCore"])
     ],
     targets: [
-        .target(name: "PipelineCore"),
+        .target(name: "GameCore"),
         .testTarget(
-            name: "PipelineCoreTests",
-            dependencies: ["PipelineCore"]
+            name: "GameCoreTests",
+            dependencies: ["GameCore"]
         )
     ]
 )

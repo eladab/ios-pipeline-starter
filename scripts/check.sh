@@ -28,7 +28,7 @@ python3 -m py_compile scripts/generate-app-icon.py
 python3 - <<'PY'
 import plistlib
 from pathlib import Path
-plistlib.loads(Path("PipelineStarter/PrivacyInfo.xcprivacy").read_bytes())
+plistlib.loads(Path("GameStarter/PrivacyInfo.xcprivacy").read_bytes())
 print("Privacy manifest parses")
 PY
 
@@ -67,9 +67,19 @@ if grep -R -n "com.eladab.pipelinestarter" --include '*.swift' .; then
   exit 1
 fi
 
+if grep -R -n -E "DEVELOPMENT_TEAM" --include '*.swift' .; then
+  printf 'Swift sources must not hardcode a development team\n' >&2
+  exit 1
+fi
+
+if grep -R -n -E "^import (SpriteKit|SwiftUI|UIKit)$" Packages/GameCore/Sources; then
+  printf 'GameCore must stay free of UI frameworks\n' >&2
+  exit 1
+fi
+
 if command -v swift >/dev/null 2>&1; then
   printf 'Running Swift package tests\n'
-  swift test --package-path Packages/PipelineCore
+  swift test --package-path Packages/GameCore
 else
   printf 'swift not installed; skipped package tests\n'
 fi
